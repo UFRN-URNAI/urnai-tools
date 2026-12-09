@@ -72,3 +72,9 @@ and a `RewardBase` and exposes them as a Gymnasium env for SB3.
   plus its test.
 - `/cover <module>`: bring a module's test coverage to 100%.
 - `/port-v1 <path on main>`: port a v1 module to the v2 architecture.
+
+## Agents
+
+- `sc2-rl-engineer`: PySC2, the Gymnasium/SB3 adapter and training diagnosis. Delegate work
+  under `urnai/sc2/`, `urnai/environments/stablebaselines3/`, `urnai/trainers/` and
+  `experiments/` to it.
