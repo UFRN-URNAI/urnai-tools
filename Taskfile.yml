@@ -135,9 +135,8 @@ tasks:
       Examples:
         - task shell
     cmds:
-      - ${CMD_DOCKER_RUN} -v ${ROOT}:} -it {{ .PACKAGE_NAME }} /bin/bash
       - |
-        ${CMD_DOCKER_RUN} -v ${ROOT}:{{ .DOCKER_URNAI_DIR } \
+        ${CMD_DOCKER_RUN} -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
           -u $UID:$GID \
           -it {{ .PACKAGE_NAME }} /bin/bash
 
