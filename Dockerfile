@@ -37,10 +37,7 @@ ARG UID=1000
 ARG GID=1000
 
 USER root
-RUN groupmod -g "${GID}" "${MAMBA_USER}"
+# -o: macOS default GID (20, staff) already exists in the image as dialout
+RUN groupmod -o -g "${GID}" "${MAMBA_USER}"
 RUN usermod -u "${UID}" -g "${GID}" "${MAMBA_USER}"
 USER $MAMBA_USER
-
-# Copy repository
-COPY --chown=$MAMBA_USER:$MAMBA_USER . /app
-WORKDIR /app

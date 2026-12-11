@@ -10,7 +10,17 @@ vars:
   DOCKER_URNAI_DIR: /home/mambauser/urnai
 
 env:
-  CMD_DOCKER_RUN: docker run --rm
+  # The StarCraft II Linux client is x86_64 only, so ARM hosts (Apple Silicon) emulate it.
+  # Under QEMU, OpenMP hangs `import torch` probing CPU affinity and aborts forked children.
+  DOCKER_DEFAULT_PLATFORM: linux/amd64
+  CMD_DOCKER_RUN:
+    sh: |
+      case "$(uname -m)" in
+        arm64 | aarch64)
+          echo "docker run --rm --ulimit core=0 -e KMP_AFFINITY=disabled -e KMP_INIT_AT_FORK=FALSE"
+          ;;
+        *) echo "docker run --rm" ;;
+      esac
   ROOT:
     sh: pwd
   UID:
