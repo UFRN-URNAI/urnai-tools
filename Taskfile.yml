@@ -10,17 +10,9 @@ vars:
   DOCKER_URNAI_DIR: /home/mambauser/urnai
 
 env:
-  # The StarCraft II Linux client is x86_64 only, so ARM hosts (Apple Silicon) emulate it.
-  # Under QEMU, OpenMP hangs `import torch` probing CPU affinity and aborts forked children.
+  CMD_DOCKER_RUN: docker run --rm
+  # The StarCraft II Linux client is x86_64 only; Apple Silicon runs it through Rosetta
   DOCKER_DEFAULT_PLATFORM: linux/amd64
-  CMD_DOCKER_RUN:
-    sh: |
-      case "$(uname -m)" in
-        arm64 | aarch64)
-          echo "docker run --rm --ulimit core=0 -e KMP_AFFINITY=disabled -e KMP_INIT_AT_FORK=FALSE"
-          ;;
-        *) echo "docker run --rm" ;;
-      esac
   ROOT:
     sh: pwd
   UID:
@@ -28,7 +20,11 @@ env:
   GID:
     sh: id -g
   DISPLAY:
-    sh: echo $(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0
+    sh: |
+      case "$(uname -s)" in
+        Darwin) echo host.docker.internal:0 ;;
+        *) echo "$(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0" ;;
+      esac
   LIBGL_ALWAYS_INDIRECT: 1
 
 dotenv:
@@ -109,12 +105,14 @@ tasks:
         CLI_ARGS: Python script path.
 
       Examples:
-        - task run -- ./experiments/solves/collectables_check_env.py
+        - task run -- ./experiments/collectables_check_env.py
     cmds:
       - |
         ${CMD_DOCKER_RUN} \
           -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
+          -v ${ROOT}/saves:/home/mambauser/saves \
           -e WANDB_API_KEY=$WANDB_API_KEY \
+          -e WANDB_MODE \
           {{ .PACKAGE_NAME }} python {{ .CLI_ARGS }}
 
   run-ui:
@@ -126,14 +124,16 @@ tasks:
         CLI_ARGS: Python script path.
 
       Examples:
-        - task run-ui -- ./experiments/solves/collectables_check_env.py
+        - task run-ui -- ./experiments/collectables_check_env.py
     cmds:
       - |
         ${CMD_DOCKER_RUN} \
           -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
           -v /tmp/.X11-unix:/tmp/.X11-unix:ro \
           -e DISPLAY=$DISPLAY \
+          -v ${ROOT}/saves:/home/mambauser/saves \
           -e WANDB_API_KEY=$WANDB_API_KEY \
+          -e WANDB_MODE \
           --net=host \
           {{ .PACKAGE_NAME }} python {{ .CLI_ARGS }}
 

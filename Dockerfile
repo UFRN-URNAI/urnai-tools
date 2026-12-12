@@ -4,6 +4,8 @@ FROM mambaorg/micromamba:2.3.1
 # Create environment
 COPY --chown=$MAMBA_USER:$MAMBA_USER environment.yml /tmp/environment.yml
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
+# Parallel extraction deadlocks micromamba under Rosetta (Apple Silicon)
+ARG MAMBA_EXTRACT_THREADS=1
 RUN micromamba install --yes --file /tmp/environment.yml
 RUN micromamba clean --all --yes
 
