@@ -11,6 +11,8 @@ vars:
 
 env:
   CMD_DOCKER_RUN: docker run --rm
+  # The StarCraft II Linux client is x86_64 only; Apple Silicon runs it through Rosetta
+  DOCKER_DEFAULT_PLATFORM: linux/amd64
   ROOT:
     sh: pwd
   UID:
@@ -18,7 +20,11 @@ env:
   GID:
     sh: id -g
   DISPLAY:
-    sh: echo $(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0
+    sh: |
+      case "$(uname -s)" in
+        Darwin) echo host.docker.internal:0 ;;
+        *) echo "$(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0" ;;
+      esac
   LIBGL_ALWAYS_INDIRECT: 1
 
 dotenv:
@@ -104,7 +110,9 @@ tasks:
       - |
         ${CMD_DOCKER_RUN} \
           -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
+          -v ${ROOT}/saves:/home/mambauser/saves \
           -e WANDB_API_KEY=$WANDB_API_KEY \
+          -e WANDB_MODE \
           {{ .PACKAGE_NAME }} python {{ .CLI_ARGS }}
 
   run-ui:
@@ -123,7 +131,9 @@ tasks:
           -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
           -v /tmp/.X11-unix:/tmp/.X11-unix:ro \
           -e DISPLAY=$DISPLAY \
+          -v ${ROOT}/saves:/home/mambauser/saves \
           -e WANDB_API_KEY=$WANDB_API_KEY \
+          -e WANDB_MODE \
           --net=host \
           {{ .PACKAGE_NAME }} python {{ .CLI_ARGS }}
 
@@ -135,9 +145,8 @@ tasks:
       Examples:
         - task shell
     cmds:
-      - ${CMD_DOCKER_RUN} -v ${ROOT}:} -it {{ .PACKAGE_NAME }} /bin/bash
       - |
-        ${CMD_DOCKER_RUN} -v ${ROOT}:{{ .DOCKER_URNAI_DIR } \
+        ${CMD_DOCKER_RUN} -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
           -u $UID:$GID \
           -it {{ .PACKAGE_NAME }} /bin/bash
 

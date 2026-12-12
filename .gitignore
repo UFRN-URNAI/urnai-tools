@@ -119,3 +119,9 @@ tmp/
 # Experiments
 /saves
 /wandb
+
+# Claude Code (shared settings are tracked, local ones are not)
+!.claude/settings.json
+
+# Optuna study storage
+*.db

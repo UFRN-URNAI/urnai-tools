@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(task lint)",
+      "Bash(task test)",
+      "Bash(task unit-test)",
+      "Bash(task test-coverage)",
+      "Bash(task build)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}
