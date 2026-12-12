@@ -61,29 +61,50 @@ Now you can develop URNAI on your machine.
 
 ## Apple Silicon (macOS)
 
-The StarCraft II Linux client only exists for x86_64, so on ARM hosts every task runs the
-`linux/amd64` image under emulation. The `Taskfile.yml` already handles it: it forces the
-platform and sets the OpenMP variables without which `import torch` hangs under QEMU. Always
-go through `task`; a bare `docker run urnai` hangs on the first `import torch`.
+The StarCraft II Linux client only exists for x86_64, so on ARM hosts the `Taskfile.yml`
+forces the `linux/amd64` image. It must run through Rosetta, not QEMU: under QEMU
+`import torch` hangs, the Weights & Biases service crashes and training is about 25 times
+slower.
 
-The Micromamba environment above is not an option on macOS: there is no native StarCraft II
-build that PySC2 4.0.0 can drive.
-
-One host requirement remains. Colima registers QEMU 7.0.0, on which `shellcheck` and
-`hadolint` crash, so `task lint` fails. Register a current QEMU in the VM (repeat it after
-each `colima start`):
+Install Rosetta 2 and turn it on in your Docker runtime. With Colima:
 
 ```shell
-docker run --privileged --rm tonistiigi/binfmt --uninstall qemu-x86_64
-docker run --privileged --rm tonistiigi/binfmt --install amd64
+softwareupdate --install-rosetta --agree-to-license
+colima stop
+colima start --vz-rosetta --cpu 8 --memory 16
 ```
 
-Expect emulation speed: on an M-series laptop with 4 CPUs, `task test` takes about 40 seconds
-and PPO on `CollectMineralShards` runs at about 5 steps per second. That is enough to develop
-and debug; run long trainings on an x86_64 Linux machine.
+Colima ignores `--vz-rosetta` without a warning when Rosetta 2 is missing. Check that it is
+active; the command below must print `enabled`:
 
-`task run-ui` is not supported on macOS: its `DISPLAY` lookup assumes WSL.
+```shell
+colima ssh -- head -1 /proc/sys/fs/binfmt_misc/rosetta
+```
+
+With Rosetta on an M1 Max, `task test` takes under 10 seconds and PPO on
+`CollectMineralShards` runs at about 140 steps per second.
+
+### Game window (`task run-ui`)
+
+Install [XQuartz][xquartz], allow network clients, start it and authorize local connections:
+
+```shell
+brew install --cask xquartz
+defaults write org.xquartz.X11 nolisten_tcp -bool false
+open -a XQuartz
+DISPLAY=:0 /opt/X11/bin/xhost +localhost
+```
+
+Then `task run-ui -- path/to/your/file.py` opens the PySC2 viewer for any environment
+created with `visualize=True`.
+
+## Training output
+
+`task run` and `task run-ui` mount `./saves` at `/home/mambauser/saves`, where the scripts in
+`experiments/solves` write models and TensorBoard logs. To run them without a Weights &
+Biases account, set `WANDB_MODE=offline` before the command.
 
 [docker]: https://www.docker.com/
 [micromamba]: https://mamba.readthedocs.io/en/latest/user_guide/micromamba.html
 [taskfile]: https://taskfile.dev/
+[xquartz]: https://www.xquartz.org/
