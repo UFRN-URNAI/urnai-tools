@@ -16,7 +16,8 @@ from urnai.sc2.states.collectables import CollectablesMethod, CollectablesState
 
 players = [sc2_env.Agent(sc2_env.Race.terran)]
 action_space = spaces.Discrete(n=4, start=0)
-observation_space = spaces.Box(low=0, high=255, shape=(2, ), dtype=float)
+# signed x/y distance to the closest shard, normalised by STATE_MAX_COLL_DIST
+observation_space = spaces.Box(low=-1, high=1, shape=(2, ), dtype=float)
 
 env = SC2Env(map_name='CollectMineralShards', visualize=False, 
             step_mul=16, players=players)
