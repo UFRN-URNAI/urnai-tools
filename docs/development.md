@@ -86,17 +86,19 @@ With Rosetta on an M1 Max, `task test` takes under 10 seconds and PPO on
 
 ### Game window (`task run-ui`)
 
-Install [XQuartz][xquartz], allow network clients, start it and authorize local connections:
+Install [XQuartz][xquartz] once:
 
 ```shell
 brew install --cask xquartz
-defaults write org.xquartz.X11 nolisten_tcp -bool false
-open -a XQuartz
-DISPLAY=:0 /opt/X11/bin/xhost +localhost
 ```
 
-Then `task run-ui -- path/to/your/file.py` opens the PySC2 viewer for any environment
-created with `visualize=True`.
+Then `task run-ui -- path/to/your/file.py` starts XQuartz, authorizes local connections and
+runs the script with `URNAI_VISUALIZE=1`. The scripts in `experiments` read that variable to
+open the PySC2 viewer; in your own script, create the environment with
+`visualize='URNAI_VISUALIZE' in os.environ`.
+
+If XQuartz was already open the first time you run the task, quit it and run the task again:
+it only reads the network setting on startup.
 
 ## Training output
 

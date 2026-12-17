@@ -19,7 +19,8 @@ action_space = spaces.Discrete(n=4, start=0)
 # signed x/y distance to the closest shard, normalised by STATE_MAX_COLL_DIST
 observation_space = spaces.Box(low=-1, high=1, shape=(2, ), dtype=float)
 
-env = SC2Env(map_name='CollectMineralShards', visualize=False, 
+env = SC2Env(map_name='CollectMineralShards',
+            visualize='URNAI_VISUALIZE' in os.environ,
             step_mul=16, players=players)
 state = CollectablesState(method=CollectablesMethod.STATE_NON_SPATIAL)
 urnai_action_space = CollectablesActionSpace()
@@ -27,4 +28,8 @@ reward = CollectablesReward()
 custom_env = CustomEnv(env, state, urnai_action_space, reward, observation_space, 
                     action_space)
 
-check_env(custom_env, warn=True)
+try:
+    check_env(custom_env, warn=True)
+finally:
+    # The PySC2 viewer thread keeps the process alive until the env is closed
+    custom_env.close()

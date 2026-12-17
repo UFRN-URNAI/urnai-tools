@@ -19,11 +19,12 @@ env:
     sh: id -u
   GID:
     sh: id -g
-  DISPLAY:
+  # Not named DISPLAY: the host value would win, and on macOS it is a local socket
+  CONTAINER_DISPLAY:
     sh: |
       case "$(uname -s)" in
         Darwin) echo host.docker.internal:0 ;;
-        *) echo "$(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0" ;;
+        *) echo "${DISPLAY:-$(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0}" ;;
       esac
   LIBGL_ALWAYS_INDIRECT: 1
 
@@ -125,17 +126,43 @@ tasks:
 
       Examples:
         - task run-ui -- ./experiments/collectables_check_env.py
+    deps:
+      - start-xquartz
     cmds:
       - |
         ${CMD_DOCKER_RUN} \
           -v ${ROOT}:{{ .DOCKER_URNAI_DIR }} \
           -v /tmp/.X11-unix:/tmp/.X11-unix:ro \
-          -e DISPLAY=$DISPLAY \
+          -e DISPLAY=$CONTAINER_DISPLAY \
+          -e URNAI_VISUALIZE=1 \
           -v ${ROOT}/saves:/home/mambauser/saves \
           -e WANDB_API_KEY=$WANDB_API_KEY \
           -e WANDB_MODE \
           --net=host \
           {{ .PACKAGE_NAME }} python {{ .CLI_ARGS }}
+
+  start-xquartz:
+    desc: Starts XQuartz and authorizes local connections (macOS only).
+    internal: true
+    platforms:
+      - darwin
+    preconditions:
+      - sh: test -x /opt/X11/bin/xhost
+        msg: "XQuartz is missing. Install it with: brew install --cask xquartz"
+    cmds:
+      # Only read when XQuartz starts; lets the container connect over TCP
+      - defaults write org.xquartz.X11 nolisten_tcp -bool false
+      - open -ga XQuartz
+      - |
+        tries=0
+        until DISPLAY=:0 /opt/X11/bin/xhost +localhost >/dev/null 2>&1; do
+          tries=$((tries + 1))
+          if [ "$tries" -ge 30 ]; then
+            echo "XQuartz did not start within 30 seconds." >&2
+            exit 1
+          fi
+          sleep 1
+        done
 
   shell:
     desc: Runs the container shell.

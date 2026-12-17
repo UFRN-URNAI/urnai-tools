@@ -46,7 +46,9 @@ def declare_trainer(config_dict : dict, hyperparameters : dict = None):
 
     train_sc2_env = SC2Env(map_name='CollectMineralShards', visualize=False, 
                 step_mul=step_mult, players=players)
-    eval_sc2_env = SC2Env(map_name='CollectMineralShards', visualize=False, 
+    # Only the evaluation env opens a window under `task run-ui`
+    eval_sc2_env = SC2Env(map_name='CollectMineralShards',
+                visualize='URNAI_VISUALIZE' in os.environ,
                 step_mul=step_mult, players=players)
 
     train_state = CollectablesState()
@@ -88,11 +90,16 @@ def main(unused_argv):
         wandb_run = declare_wandb_run(config_dict)
         trainer = declare_trainer(config_dict)
         # trainer.load_most_recent_model(trainer.models_dir)
-        trainer.alternate_train_test(
-            iterations=100, train_steps=5000, test_episodes=20,
-            callback=None,
-            return_episode_rewards=True, wandb_log=True
-        )
+        try:
+            trainer.alternate_train_test(
+                iterations=100, train_steps=5000, test_episodes=20,
+                callback=None,
+                return_episode_rewards=True, wandb_log=True
+            )
+        finally:
+            # The PySC2 viewer thread keeps the process alive until the env is closed
+            trainer.train_env.close()
+            trainer.eval_env.close()
         wandb_run.finish()
     except KeyboardInterrupt:
         print("Training interrupted by user")

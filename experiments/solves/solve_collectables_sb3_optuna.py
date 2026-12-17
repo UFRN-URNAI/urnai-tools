@@ -29,10 +29,14 @@ def objective(trial):
     )
 
     trainer = declare_trainer(config_dict, hyperparameters)
-    trainer.train_model(timesteps = 1000, repeat_times = 1)
-    mean_reward, _ = trainer.test_model(episodes = 5, return_episode_rewards = False,
-                                         wandb_log = False)
-    trainer.train_env.close()
+    try:
+        trainer.train_model(timesteps = 1000, repeat_times = 1)
+        mean_reward, _ = trainer.test_model(episodes = 5,
+                                            return_episode_rewards = False,
+                                            wandb_log = False)
+    finally:
+        trainer.train_env.close()
+        trainer.eval_env.close()
 
     return mean_reward
 
