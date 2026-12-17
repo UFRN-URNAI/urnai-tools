@@ -97,6 +97,9 @@ runs the script with `URNAI_VISUALIZE=1`. The scripts in `experiments` read that
 open the PySC2 viewer; in your own script, create the environment with
 `visualize='URNAI_VISUALIZE' in os.environ`.
 
+The viewer supports one window per process. With the window on, `solve_collectables_sb3.py`
+therefore trains and evaluates in the same game, so the agent is visible all the time.
+
 If XQuartz was already open the first time you run the task, quit it and run the task again:
 it only reads the network setting on startup.
 

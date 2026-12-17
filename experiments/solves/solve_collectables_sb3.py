@@ -36,37 +36,24 @@ def declare_wandb_run(config_dict : dict, run_id : str = None):
 
     return wandb_run
     
-def declare_trainer(config_dict : dict, hyperparameters : dict = None):
-    players = [sc2_env.Agent(sc2_env.Race.terran)]
-    action_space = spaces.Discrete(n=4, start=0)
+def declare_env(logger : WandbLogger, visualize : bool):
+    sc2 = SC2Env(map_name='CollectMineralShards', visualize=visualize, step_mul=8,
+                 players=[sc2_env.Agent(sc2_env.Race.terran)])
     observation_space = spaces.Box(low=0, high=255, shape=(64, 64, 3), dtype=np.uint8)
+    action_space = spaces.Discrete(n=4, start=0)
 
-    step_mult = 8
+    return Monitor(CustomEnvCollectables(sc2, CollectablesState(),
+                                         CollectablesActionSpace(),
+                                         CollectablesReward(), observation_space,
+                                         action_space, logger))
+
+def declare_trainer(config_dict : dict, hyperparameters : dict = None):
     logger = WandbLogger()
 
-    train_sc2_env = SC2Env(map_name='CollectMineralShards', visualize=False, 
-                step_mul=step_mult, players=players)
-    # Only the evaluation env opens a window under `task run-ui`
-    eval_sc2_env = SC2Env(map_name='CollectMineralShards',
-                visualize='URNAI_VISUALIZE' in os.environ,
-                step_mul=step_mult, players=players)
-
-    train_state = CollectablesState()
-    train_action_space = CollectablesActionSpace()
-    train_reward = CollectablesReward()
-
-    eval_state = CollectablesState()
-    eval_action_space = CollectablesActionSpace()
-    eval_reward = CollectablesReward()
-
-    train_custom_env = CustomEnvCollectables(train_sc2_env, train_state, 
-                                             train_action_space, train_reward,
-                                             observation_space, action_space, logger)
-    eval_custom_env = CustomEnvCollectables(eval_sc2_env, eval_state, 
-                                            eval_action_space, eval_reward, 
-                                            observation_space, action_space, logger)
-    train_env = Monitor(train_custom_env)
-    eval_env = Monitor(eval_custom_env)
+    visualize = 'URNAI_VISUALIZE' in os.environ
+    train_env = declare_env(logger, visualize)
+    # pygame has one window per process, so training and evaluation share the game
+    eval_env = train_env if visualize else declare_env(logger, False)
 
     models_dir = f"/home/mambauser/saves/models/{config_dict['model_save_name']}"
     logdir = "/home/mambauser/saves/logs"
