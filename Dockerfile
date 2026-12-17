@@ -4,6 +4,8 @@ FROM mambaorg/micromamba:2.3.1
 # Create environment
 COPY --chown=$MAMBA_USER:$MAMBA_USER environment.yml /tmp/environment.yml
 ARG MAMBA_DOCKERFILE_ACTIVATE=1
+# Parallel extraction deadlocks micromamba under Rosetta (Apple Silicon)
+ARG MAMBA_EXTRACT_THREADS=1
 RUN micromamba install --yes --file /tmp/environment.yml
 RUN micromamba clean --all --yes
 
@@ -37,10 +39,7 @@ ARG UID=1000
 ARG GID=1000
 
 USER root
-RUN groupmod -g "${GID}" "${MAMBA_USER}"
+# -o: macOS default GID (20, staff) already exists in the image as dialout
+RUN groupmod -o -g "${GID}" "${MAMBA_USER}"
 RUN usermod -u "${UID}" -g "${GID}" "${MAMBA_USER}"
 USER $MAMBA_USER
-
-# Copy repository
-COPY --chown=$MAMBA_USER:$MAMBA_USER . /app
-WORKDIR /app

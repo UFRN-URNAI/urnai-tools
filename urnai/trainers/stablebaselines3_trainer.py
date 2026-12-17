@@ -79,7 +79,11 @@ class SB3Trainer:
                         warn=warn,
                         use_masking=self.use_masking
                         )
-        
+
+        if self.eval_env is self.train_env:
+            # The evaluation moved the shared env: reset it before training again
+            self.model.set_env(self.train_env)
+
         return episode_rewards
 
     def alternate_train_test(

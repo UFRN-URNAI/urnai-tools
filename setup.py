@@ -7,6 +7,7 @@ setup(
     name='urnai',
     packages=find_packages(),
     install_requires=[
+        'optuna==3.5.0',
         'pysc2==4.0.0',
         'pytorch==2.0.0',
         'stable-baselines3==2.0.0',

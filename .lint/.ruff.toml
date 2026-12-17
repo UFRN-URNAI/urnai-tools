@@ -1,0 +1,9 @@
+# Replaces the .ruff.toml of the urnai/linter image: keep `select` in sync with it.
+target-version = "py38"
+
+[lint]
+select = ["E", "F", "UP", "B", "SIM", "I"]
+
+[lint.isort]
+# W&B writes its runs to ./wandb, which ruff would take for a first-party package
+known-third-party = ["wandb"]
