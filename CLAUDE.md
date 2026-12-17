@@ -11,8 +11,9 @@ Review contexts and their lenses live in [`AGENTS.md`](AGENTS.md).
 - `v2` is the active branch: a ground-up rewrite. Branch from it and open PRs against it.
 - `main` is the legacy v1 code. Read it as reference when porting (`git show main:<path>`),
   never copy its structure.
-- `README.md` still describes v1 (TensorFlow, `urnai/solves`, the `urnai` CLI). Do not trust
-  it for v2; trust the code and `docs/`.
+- `README.md` is only partly v2: "Running the examples" and "Built-in Persistence" are current,
+  the installation sections still describe v1 (TensorFlow, the `urnai` CLI). When in doubt,
+  trust the code and `docs/`.
 
 ## Commands
 
